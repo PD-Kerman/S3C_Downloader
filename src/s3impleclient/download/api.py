@@ -131,6 +131,7 @@ def run_async(coro):
         # Try nest_asyncio first
         try:
             import nest_asyncio
+
             nest_asyncio.apply()
             return loop.run_until_complete(coro)
         except ImportError:

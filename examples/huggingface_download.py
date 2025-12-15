@@ -21,7 +21,9 @@ def download_hf_file():
     )
 
     if not patched:
-        print("Warning: Could not patch (already patched or huggingface_hub not installed)")
+        print(
+            "Warning: Could not patch (already patched or huggingface_hub not installed)"
+        )
 
     try:
         from huggingface_hub import hf_hub_download
@@ -40,6 +42,7 @@ def download_hf_file():
 
         # Show file info
         import os
+
         size = os.path.getsize(path)
         print(f"File size: {size:,} bytes")
 

@@ -106,11 +106,13 @@ class Downloader:
 
         while offset <= end:
             shard_end = min(offset + chunk_size - 1, end)
-            shards.append(ShardInfo(
-                index=index,
-                start=offset,
-                end=shard_end,
-            ))
+            shards.append(
+                ShardInfo(
+                    index=index,
+                    start=offset,
+                    end=shard_end,
+                )
+            )
             offset = shard_end + 1
             index += 1
 
@@ -129,7 +131,9 @@ class Downloader:
         max_retries: int | None = None,
     ) -> None:
         """Download a single small shard into buffer."""
-        max_retries = max_retries if max_retries is not None else self.config.max_retries
+        max_retries = (
+            max_retries if max_retries is not None else self.config.max_retries
+        )
         req_headers = {
             **self.config.headers,
             **(headers or {}),
@@ -152,12 +156,16 @@ class Downloader:
                         # Write into buffer at correct position
                         # buffer_offset is the offset within the buffer (not file offset)
                         write_pos = buffer_offset + (shard.start - buffer_offset)
-                        local_offset = shard.start - (shard.start - buffer_offset + buffer_offset - buffer_offset)
+                        local_offset = shard.start - (
+                            shard.start - buffer_offset + buffer_offset - buffer_offset
+                        )
                         # Simpler: shard position relative to buffer start
                         buf_pos = shard.start - buffer_offset
 
-                        async for chunk in response.aiter_bytes(self.config.buffer_size):
-                            buffer[buf_pos:buf_pos + len(chunk)] = chunk
+                        async for chunk in response.aiter_bytes(
+                            self.config.buffer_size
+                        ):
+                            buffer[buf_pos : buf_pos + len(chunk)] = chunk
                             buf_pos += len(chunk)
                             if progress_callback:
                                 progress_callback(len(chunk))
@@ -175,7 +183,7 @@ class Downloader:
             except (httpx.HTTPError, httpx.StreamError, ValueError) as e:
                 last_error = e
                 if attempt < max_retries:
-                    wait_time = min(2 ** attempt, 30)
+                    wait_time = min(2**attempt, 30)
                     await asyncio.sleep(wait_time)
                 continue
 
@@ -408,7 +416,11 @@ class Downloader:
                 if total_size:
                     progress.set_total(total_size)
 
-                if supports_range and total_size and total_size > self.config.chunk_size:
+                if (
+                    supports_range
+                    and total_size
+                    and total_size > self.config.chunk_size
+                ):
                     downloaded = await self.download_parallel_pipelined(
                         url=final_url,
                         client=client,

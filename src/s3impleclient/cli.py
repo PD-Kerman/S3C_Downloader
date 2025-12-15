@@ -17,14 +17,33 @@ def main():
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # Download command
-    dl_parser = subparsers.add_parser("download", aliases=["dl"], help="Download a file")
+    dl_parser = subparsers.add_parser(
+        "download", aliases=["dl"], help="Download a file"
+    )
     dl_parser.add_argument("url", help="URL to download")
-    dl_parser.add_argument("dest", nargs="?", help="Destination path (default: current dir)")
+    dl_parser.add_argument(
+        "dest", nargs="?", help="Destination path (default: current dir)"
+    )
     dl_parser.add_argument("-o", "--output", help="Output filename")
-    dl_parser.add_argument("-w", "--workers", type=int, default=8, help="Max parallel workers (default: 8)")
-    dl_parser.add_argument("-c", "--chunk-size", type=int, default=10, help="Chunk size in MB (default: 10)")
-    dl_parser.add_argument("-q", "--quiet", action="store_true", help="Suppress progress bar")
-    dl_parser.add_argument("-H", "--header", action="append", help="Additional header (format: 'Key: Value')")
+    dl_parser.add_argument(
+        "-w", "--workers", type=int, default=8, help="Max parallel workers (default: 8)"
+    )
+    dl_parser.add_argument(
+        "-c",
+        "--chunk-size",
+        type=int,
+        default=10,
+        help="Chunk size in MB (default: 10)",
+    )
+    dl_parser.add_argument(
+        "-q", "--quiet", action="store_true", help="Suppress progress bar"
+    )
+    dl_parser.add_argument(
+        "-H",
+        "--header",
+        action="append",
+        help="Additional header (format: 'Key: Value')",
+    )
 
     args = parser.parse_args()
 
@@ -63,6 +82,7 @@ def run_download(args):
     else:
         # Extract filename from URL
         from urllib.parse import urlparse, unquote
+
         parsed = urlparse(args.url)
         filename = unquote(parsed.path.split("/")[-1]) or "download"
         dest = Path(filename)
