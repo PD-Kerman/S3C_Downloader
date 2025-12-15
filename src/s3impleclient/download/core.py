@@ -153,13 +153,7 @@ class Downloader:
                     ) as response:
                         response.raise_for_status()
 
-                        # Write into buffer at correct position
-                        # buffer_offset is the offset within the buffer (not file offset)
-                        write_pos = buffer_offset + (shard.start - buffer_offset)
-                        local_offset = shard.start - (
-                            shard.start - buffer_offset + buffer_offset - buffer_offset
-                        )
-                        # Simpler: shard position relative to buffer start
+                        # Shard position relative to buffer start
                         buf_pos = shard.start - buffer_offset
 
                         async for chunk in response.aiter_bytes(
@@ -452,9 +446,15 @@ class Downloader:
                 )
 
         except Exception as e:
+            # Clean up partial file on failure
+            if dest.exists():
+                try:
+                    dest.unlink()
+                except OSError:
+                    pass
             return DownloadResult(
                 success=False,
-                path=dest if dest.exists() else None,
+                path=None,
                 total_bytes=0,
                 error=e,
             )
