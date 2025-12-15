@@ -18,7 +18,11 @@ def simple_progress_callback(current: int, total: int):
         percent = (current / total) * 100
         mb_current = current / (1024 * 1024)
         mb_total = total / (1024 * 1024)
-        print(f"\rProgress: {mb_current:.1f}/{mb_total:.1f} MB ({percent:.1f}%)", end="", flush=True)
+        print(
+            f"\rProgress: {mb_current:.1f}/{mb_total:.1f} MB ({percent:.1f}%)",
+            end="",
+            flush=True,
+        )
 
 
 async def example_callback_progress():

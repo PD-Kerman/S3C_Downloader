@@ -71,9 +71,12 @@ if __name__ == "__main__":
     # Check if huggingface_hub is installed
     try:
         import huggingface_hub
+
         print(f"huggingface_hub version: {huggingface_hub.__version__}\n")
         example_patch_hf_hub()
         print("\n")
         example_context_manager()
     except ImportError:
-        print("huggingface_hub not installed. Install with: pip install huggingface_hub")
+        print(
+            "huggingface_hub not installed. Install with: pip install huggingface_hub"
+        )
