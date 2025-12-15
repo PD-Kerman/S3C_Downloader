@@ -14,7 +14,7 @@ from typing import BinaryIO, Callable
 import aiofiles
 import httpx
 
-from ..progress import ProgressTracker, NoopProgressTracker
+from ..progress import NoopProgressTracker, ProgressTracker
 from .config import DownloadConfig
 from .result import DownloadResult, ShardInfo
 
@@ -31,6 +31,10 @@ class Downloader:
 
     def __init__(self, config: DownloadConfig | None = None):
         self.config = config or DownloadConfig()
+
+    # -------------------------------------------------------------------------
+    # URL Probing
+    # -------------------------------------------------------------------------
 
     async def probe_url(
         self,
@@ -79,6 +83,10 @@ class Downloader:
 
         return final_url, content_length, supports_range
 
+    # -------------------------------------------------------------------------
+    # Chunk Calculation
+    # -------------------------------------------------------------------------
+
     def calculate_write_chunks(self, total_size: int) -> list[tuple[int, int]]:
         """Calculate large chunks for disk writes. Returns list of (start, end) inclusive."""
         write_size = self.config.write_chunk_size
@@ -92,31 +100,48 @@ class Downloader:
 
         return chunks
 
-    def calculate_shards(
-        self,
-        start: int,
-        end: int,
-        chunk_size: int | None = None,
-    ) -> list[ShardInfo]:
+    def calculate_shards(self, start: int, end: int) -> list[ShardInfo]:
         """Calculate small HTTP request shards within a range."""
-        chunk_size = chunk_size or self.config.chunk_size
+        chunk_size = self.config.chunk_size
         shards: list[ShardInfo] = []
         offset = start
         index = 0
 
         while offset <= end:
             shard_end = min(offset + chunk_size - 1, end)
-            shards.append(
-                ShardInfo(
-                    index=index,
-                    start=offset,
-                    end=shard_end,
-                )
-            )
+            shards.append(ShardInfo(index=index, start=offset, end=shard_end))
             offset = shard_end + 1
             index += 1
 
         return shards
+
+    # -------------------------------------------------------------------------
+    # Shard Download
+    # -------------------------------------------------------------------------
+
+    async def _stream_shard_to_buffer(
+        self,
+        response: httpx.Response,
+        buffer: bytearray,
+        buf_start: int,
+        shard: ShardInfo,
+        progress_callback: Callable[[int], None] | None,
+    ) -> None:
+        """Stream response content into buffer at correct position."""
+        buf_pos = buf_start
+
+        async for chunk in response.aiter_bytes(self.config.buffer_size):
+            buffer[buf_pos : buf_pos + len(chunk)] = chunk
+            buf_pos += len(chunk)
+            if progress_callback:
+                progress_callback(len(chunk))
+
+        # Verify downloaded size
+        downloaded = buf_pos - buf_start
+        if downloaded != shard.size:
+            raise ValueError(
+                f"Shard {shard.index} size mismatch: expected {shard.size}, got {downloaded}"
+            )
 
     async def download_shard(
         self,
@@ -128,60 +153,38 @@ class Downloader:
         semaphore: asyncio.Semaphore,
         headers: dict[str, str] | None = None,
         progress_callback: Callable[[int], None] | None = None,
-        max_retries: int | None = None,
     ) -> None:
-        """Download a single small shard into buffer."""
-        max_retries = (
-            max_retries if max_retries is not None else self.config.max_retries
-        )
+        """Download a single small shard into buffer with retry."""
         req_headers = {
             **self.config.headers,
             **(headers or {}),
             "Range": f"bytes={shard.start}-{shard.end}",
         }
-
+        buf_start = shard.start - buffer_offset
         last_error: Exception | None = None
 
-        for attempt in range(max_retries + 1):
+        for attempt in range(self.config.max_retries + 1):
             try:
                 async with semaphore:
                     async with client.stream(
-                        "GET",
-                        url,
-                        headers=req_headers,
-                        follow_redirects=False,
+                        "GET", url, headers=req_headers, follow_redirects=False
                     ) as response:
                         response.raise_for_status()
-
-                        # Shard position relative to buffer start
-                        buf_pos = shard.start - buffer_offset
-
-                        async for chunk in response.aiter_bytes(
-                            self.config.buffer_size
-                        ):
-                            buffer[buf_pos : buf_pos + len(chunk)] = chunk
-                            buf_pos += len(chunk)
-                            if progress_callback:
-                                progress_callback(len(chunk))
-
-                        expected_size = shard.end - shard.start + 1
-                        downloaded = buf_pos - (shard.start - buffer_offset)
-                        if downloaded != expected_size:
-                            raise ValueError(
-                                f"Shard {shard.index} size mismatch: "
-                                f"expected {expected_size}, got {downloaded}"
-                            )
-
+                        await self._stream_shard_to_buffer(
+                            response, buffer, buf_start, shard, progress_callback
+                        )
                 return
 
             except (httpx.HTTPError, httpx.StreamError, ValueError) as e:
                 last_error = e
-                if attempt < max_retries:
-                    wait_time = min(2**attempt, 30)
-                    await asyncio.sleep(wait_time)
-                continue
+                if attempt < self.config.max_retries:
+                    await asyncio.sleep(min(2**attempt, 30))
 
         raise last_error or RuntimeError(f"Failed to download shard {shard.index}")
+
+    # -------------------------------------------------------------------------
+    # Large Chunk Download
+    # -------------------------------------------------------------------------
 
     async def download_write_chunk(
         self,
@@ -194,8 +197,7 @@ class Downloader:
         progress_callback: Callable[[int], None] | None = None,
     ) -> bytearray:
         """Download a large chunk using parallel small requests. Returns buffer."""
-        chunk_size = chunk_end - chunk_start + 1
-        buffer = bytearray(chunk_size)
+        buffer = bytearray(chunk_end - chunk_start + 1)
         shards = self.calculate_shards(chunk_start, chunk_end)
 
         tasks = [
@@ -221,6 +223,10 @@ class Downloader:
                 raise result
 
         return buffer
+
+    # -------------------------------------------------------------------------
+    # Pipelined Download
+    # -------------------------------------------------------------------------
 
     async def download_parallel_pipelined(
         self,
@@ -293,6 +299,10 @@ class Downloader:
 
         return total_size
 
+    # -------------------------------------------------------------------------
+    # Single Stream Fallback
+    # -------------------------------------------------------------------------
+
     async def download_single_stream(
         self,
         url: str,
@@ -300,7 +310,6 @@ class Downloader:
         output_file: BinaryIO,
         headers: dict[str, str] | None = None,
         progress_callback: Callable[[int], None] | None = None,
-        expected_size: int | None = None,
     ) -> int:
         """Fallback single-stream download when range requests not supported."""
         req_headers = {**self.config.headers, **(headers or {})}
@@ -321,6 +330,39 @@ class Downloader:
                     progress_callback(len(chunk))
 
         return total_downloaded
+
+    async def download_single_stream_to_path(
+        self,
+        url: str,
+        client: httpx.AsyncClient,
+        dest_path: Path | str,
+        headers: dict[str, str] | None = None,
+        progress_callback: Callable[[int], None] | None = None,
+    ) -> int:
+        """Single-stream download to file path using aiofiles."""
+        req_headers = {**self.config.headers, **(headers or {})}
+        total_downloaded = 0
+
+        async with client.stream(
+            "GET",
+            url,
+            headers=req_headers,
+            follow_redirects=self.config.follow_redirects,
+        ) as response:
+            response.raise_for_status()
+
+            async with aiofiles.open(dest_path, "wb") as f:
+                async for chunk in response.aiter_bytes(self.config.buffer_size):
+                    await f.write(chunk)
+                    total_downloaded += len(chunk)
+                    if progress_callback:
+                        progress_callback(len(chunk))
+
+        return total_downloaded
+
+    # -------------------------------------------------------------------------
+    # Download to File Object (for HF patcher)
+    # -------------------------------------------------------------------------
 
     async def download_parallel_to_fileobj(
         self,
@@ -349,39 +391,39 @@ class Downloader:
         else:
             # Fallback: download all to RAM then write
             semaphore = asyncio.Semaphore(self.config.max_workers)
-            write_chunks = self.calculate_write_chunks(total_size)
+            shards = self.calculate_shards(0, total_size - 1)
             full_buffer = bytearray(total_size)
 
-            for chunk_start, chunk_end in write_chunks:
-                chunk_size = chunk_end - chunk_start + 1
-                shards = self.calculate_shards(chunk_start, chunk_end)
-
-                tasks = [
-                    asyncio.create_task(
-                        self.download_shard(
-                            url=url,
-                            shard=shard,
-                            client=client,
-                            buffer=full_buffer,
-                            buffer_offset=0,  # Full buffer starts at 0
-                            semaphore=semaphore,
-                            headers=headers,
-                            progress_callback=progress_callback,
-                        )
+            tasks = [
+                asyncio.create_task(
+                    self.download_shard(
+                        url=url,
+                        shard=shard,
+                        client=client,
+                        buffer=full_buffer,
+                        buffer_offset=0,
+                        semaphore=semaphore,
+                        headers=headers,
+                        progress_callback=progress_callback,
                     )
-                    for shard in shards
-                ]
+                )
+                for shard in shards
+            ]
 
-                results = await asyncio.gather(*tasks, return_exceptions=True)
-                for result in results:
-                    if isinstance(result, Exception):
-                        raise result
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for result in results:
+                if isinstance(result, Exception):
+                    raise result
 
             output_file.seek(0)
             output_file.truncate(total_size)
             output_file.write(full_buffer)
 
             return total_size
+
+    # -------------------------------------------------------------------------
+    # Public API
+    # -------------------------------------------------------------------------
 
     async def download_to_file_async(
         self,
@@ -390,7 +432,6 @@ class Downloader:
         headers: dict[str, str] | None = None,
         expected_size: int | None = None,
         progress_tracker: ProgressTracker | None = None,
-        resume: bool = False,
     ) -> DownloadResult:
         """Download URL to file asynchronously."""
         dest = Path(dest)
@@ -410,11 +451,13 @@ class Downloader:
                 if total_size:
                     progress.set_total(total_size)
 
-                if (
+                use_parallel = (
                     supports_range
                     and total_size
                     and total_size > self.config.chunk_size
-                ):
+                )
+
+                if use_parallel:
                     downloaded = await self.download_parallel_pipelined(
                         url=final_url,
                         client=client,
@@ -424,15 +467,13 @@ class Downloader:
                         progress_callback=progress.update,
                     )
                 else:
-                    with open(dest, "wb") as f:
-                        downloaded = await self.download_single_stream(
-                            url=final_url,
-                            client=client,
-                            output_file=f,
-                            headers=headers,
-                            progress_callback=progress.update,
-                            expected_size=total_size,
-                        )
+                    downloaded = await self.download_single_stream_to_path(
+                        url=final_url,
+                        client=client,
+                        dest_path=dest,
+                        headers=headers,
+                        progress_callback=progress.update,
+                    )
 
                 if expected_size and downloaded != expected_size:
                     raise ValueError(
@@ -515,7 +556,6 @@ class Downloader:
                         output_file=fileobj,
                         headers=req_headers,
                         progress_callback=progress.update,
-                        expected_size=remaining_size,
                     )
                     downloaded += resume_size
 
