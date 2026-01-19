@@ -1,4 +1,4 @@
-# S3impleClient
+# S3impleClient | HuggingFace/S3 下载加速器
 🚀 **快速并行S3/HTTP下载器，专为模型文件下载优化**
 S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文件下载设计，特别是AI模型文件。多数模型镜像仓库采用S3，S3impleClient 通过流水线并行传输，让下载变得轻松高效。
 ## ✨ 主要特性
