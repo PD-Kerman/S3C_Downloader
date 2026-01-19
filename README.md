@@ -18,9 +18,13 @@ S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文
 
 
 
-🤝 贡献
+## 🤝 贡献
 欢迎贡献！详见 CONTRIBUTING.md (CONTRIBUTING.md)。
-📄 许可证
+
+## 📄 许可证
 Apache-2.0
-🙏 致谢
-感谢原项目作者 KohakuBlueleaf (Shih-Ying Yeh) (https://github.com/KohakuBlueleaf) 创建了优秀的 S3impleClient 项目。项目原地址：https://github.com/KohakuBlueleaf/S3impleClient (https://github.com/KohakuBlueleaf/S3impleClient)。
+
+## 🙏 致谢
+- 感谢原项目作者 KohakuBlueleaf (Shih-Ying Yeh) (https://github.com/KohakuBlueleaf) 
+- 创建了优秀的 S3impleClient 项目。
+- 项目原地址：https://github.com/KohakuBlueleaf/S3impleClient (https://github.com/KohakuBlueleaf/S3impleClient)。
