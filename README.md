@@ -1,8 +1,9 @@
-# S3impleClient
+# S3impleClient | HuggingFace 下载加速器
 
 🚀 **快速并行S3/HTTP下载器，专为模型文件优化**
 
-S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文件下载设计，特别是AI模型文件。多数模型镜像仓库采用S3，S3impleClient 通过流水线并行传输，让下载变得轻松高效。
+S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文件下载设计，特别是AI模型文件。多数模型镜像仓库采用S3，如Huggingface等。
+S3impleClient 通过流水线并行传输，让下载变得轻松高效。
 
 ## ✨ 主要特性
 
@@ -15,6 +16,12 @@ S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文
 
 ## 🚀 快速开始
 [Release发布页面](https://github.com/PD-Kerman/S3C_Downloader/releases/tag/0.1) 立刻下载！
+输入HuggingFace下载链接，即可加速下载
+
+示例: https://huggingface.co/unsloth/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-Q4_1.gguf?download=true
+
+- *tips*: 高级设置中workers提高可以加快下载速度
+
 ## 📸 截图
 <img width="2648" height="1234" alt="2e8d9bad1ff5e9b667720e616c51f454" src="https://github.com/user-attachments/assets/4021f823-df01-4584-a505-a0cf46eb5220" />
 
