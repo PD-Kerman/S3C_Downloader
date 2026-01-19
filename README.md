@@ -14,11 +14,13 @@ S3impleClient 是一个简单、快速、稳健的异步下载器，专为大文
 - **高度可配置**：调整workers、块大小和目标路径。
 
 ## 🚀 快速开始
-
-
+[Release发布页面](https://github.com/PD-Kerman/S3C_Downloader/releases/tag/0.1) 立刻下载！
 ## 📸 截图
+<img width="2648" height="1234" alt="2e8d9bad1ff5e9b667720e616c51f454" src="https://github.com/user-attachments/assets/4021f823-df01-4584-a505-a0cf46eb5220" />
 
+<img width="1404" height="1160" alt="929485f74e242b40171e2571bc3122fc" src="https://github.com/user-attachments/assets/d52d6dae-a648-414c-9ef5-a65ad6d32114" />
 
+<img width="1404" height="1160" alt="05c0f942012c0dd069396b6ea68d51b8" src="https://github.com/user-attachments/assets/31a876ca-1f82-4cb9-8fca-93c85c487199" />
 
 ## 🤝 贡献
 
