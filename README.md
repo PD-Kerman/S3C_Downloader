@@ -12,6 +12,8 @@ A simple, fast, and robust async S3/HTTP downloader and uploader with pipelined 
 - **Configurable Logging**: Debug upload/download operations with `configure_logging()`
 - **Automatic Fallback**: Falls back to single-stream for servers without range support
 - **Retry Logic**: Exponential backoff retry for failed chunks
+- **Graphical User Interface**: Easy-to-use GUI for downloads with progress display
+- **Model Search**: Generate HuggingFace download URLs from model identifiers
 
 ## Installation
 
@@ -82,6 +84,22 @@ upload_folder(
 s3c.unpatch_all()
 ```
 
+## GUI Usage
+
+For a graphical interface, use the GUI app:
+
+```bash
+s3c-gui
+```
+
+Or download the executable `S3C-Downloader.exe` from releases.
+
+The GUI allows:
+- Entering download URLs directly
+- Searching for HuggingFace models by author/model/filename to generate URLs
+- Configuring advanced options (workers, chunk size, destination)
+- Real-time progress display and status updates
+
 ## CLI Usage
 
 ```bash
@@ -93,6 +111,9 @@ s3c download https://example.com/file.bin -w 16 -c 20  # workers, chunk MB
 # Upload (requires pre-signed URLs in JSON file)
 s3c upload ./file.bin --url https://s3.../upload  # single part
 s3c upload ./file.bin --part-urls parts.json --chunk-size 67108864  # multipart
+
+# GUI
+s3c-gui
 ```
 
 ## How It Works
