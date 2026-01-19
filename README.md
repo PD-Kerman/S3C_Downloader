@@ -100,6 +100,10 @@ The GUI allows:
 - Configuring advanced options (workers, chunk size, destination)
 - Real-time progress display and status updates
 
+## 📸 Screenshots
+
+*(Reserved for virus detection pass screenshot)*
+
 ## CLI Usage
 
 ```bash
@@ -282,3 +286,7 @@ See the [examples/](examples/) directory:
 ## License
 
 Apache-2.0
+
+## 🙏 Acknowledgments
+
+Thanks to the original project author [KohakuBlueleaf (Shih-Ying Yeh)](https://github.com/KohakuBlueleaf) for creating the excellent S3impleClient project. Original repository: [https://github.com/KohakuBlueleaf/S3impleClient](https://github.com/KohakuBlueleaf/S3impleClient).
